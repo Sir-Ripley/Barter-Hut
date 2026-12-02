@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const db = supabaseServer();
   const { data: profile } = await db
     .from('barter_profiles')
-    .select('id,handle,display_name,bio,avatar_url,location,skills,wants,reputation,trades_completed,wallet_address,created_at')
+    .select('id,handle,display_name,headline,bio,avatar_url,cover_url,location,skills,wants,reputation,trades_completed,wallet_address,created_at')
     .eq('handle', handle)
     .maybeSingle();
   if (!profile) return fail('Profile not found', 404);
@@ -32,9 +32,11 @@ export async function PATCH(req: Request) {
   const body = await readJson(req);
   const patch: Record<string, unknown> = {};
   if (body.display_name !== undefined) patch.display_name = str(body.display_name, 80);
+  if (body.headline !== undefined) patch.headline = str(body.headline, 140);
   if (body.bio !== undefined) patch.bio = str(body.bio, 1500);
   if (body.location !== undefined) patch.location = str(body.location, 120);
   if (body.avatar_url !== undefined) patch.avatar_url = str(body.avatar_url, 500) || null;
+  if (body.cover_url !== undefined) patch.cover_url = str(body.cover_url, 500) || null;
   if (body.skills !== undefined) patch.skills = strArray(body.skills);
   if (body.wants !== undefined) patch.wants = strArray(body.wants);
   if (body.handle !== undefined) {

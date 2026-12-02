@@ -50,6 +50,41 @@ export const ESCROW_ABI = [
     inputs: [{ name: 'escrowId', type: 'uint256' }],
     outputs: [],
   },
+  {
+    type: 'function', name: 'depositNFT', stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'tradeRef', type: 'bytes32' },
+      { name: 'nft', type: 'address' },
+      { name: 'tokenId', type: 'uint256' },
+    ],
+    outputs: [{ name: 'nftEscrowId', type: 'uint256' }],
+  },
+  {
+    type: 'function', name: 'releaseNFT', stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'nftEscrowId', type: 'uint256' },
+      { name: 'to', type: 'address' },
+    ],
+    outputs: [],
+  },
+  {
+    type: 'function', name: 'returnNFT', stateMutability: 'nonpayable',
+    inputs: [{ name: 'nftEscrowId', type: 'uint256' }],
+    outputs: [],
+  },
+] as const;
+
+export const ERC721_ABI = [
+  {
+    type: 'function', name: 'approve', stateMutability: 'nonpayable',
+    inputs: [{ name: 'to', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function', name: 'ownerOf', stateMutability: 'view',
+    inputs: [{ name: 'tokenId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'address' }],
+  },
 ] as const;
 
 /** USDC has 6 decimals. */

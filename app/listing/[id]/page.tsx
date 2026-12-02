@@ -4,7 +4,7 @@ import ProposeTrade from '@/components/ProposeTrade';
 import MatchPanel from '@/components/MatchPanel';
 import ReportButton from '@/components/ReportButton';
 import { supabaseServer } from '@/lib/supabase';
-import type { Listing, Profile } from '@/lib/types';
+import type { Listing, NftAsset, Profile } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   let listing: Listing | null = null;
   let owner: Profile | null = null;
+  let nft: NftAsset | null = null;
   try {
     const db = supabaseServer();
     const { data } = await db.from('barter_listings').select('*').eq('id', id).maybeSingle();
@@ -19,6 +20,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     if (listing) {
       const { data: profile } = await db.from('barter_profiles').select('*').eq('id', listing.owner_id).maybeSingle();
       owner = (profile as Profile) ?? null;
+      if (listing.nft_asset_id) {
+        const { data: asset } = await db.from('barter_nft_assets').select('*').eq('id', listing.nft_asset_id).maybeSingle();
+        nft = (asset as NftAsset) ?? null;
+      }
     }
   } catch {
     listing = null;
@@ -39,6 +44,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           <span className="badge badge-soft">{listing.category}</span>
           {listing.featured && <span className="badge badge-gold">Featured</span>}
           {listing.is_example && <span className="badge badge-soft">Example listing</span>}
+          {nft && <span className="badge badge-gold">🎴 NFT attached</span>}
         </div>
         <h1>{listing.title}</h1>
         <p>{listing.description}</p>
@@ -55,6 +61,16 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           {listing.remote ? ' · Remote / shipped trades welcome' : ''}
           {listing.location ? ` · ${listing.location}` : ''}
         </p>
+        {nft && (
+          <div className="fee-breakdown" style={{ marginBottom: '1rem' }}>
+            <strong>🎴 {nft.name}</strong> · token #{nft.token_id}
+            <p className="panel-note" style={{ margin: '0.3rem 0 0' }}>
+              {nft.status === 'escrowed'
+                ? 'Held by the Hut escrow — it releases to the counterparty when this swap completes.'
+                : 'Ownership verified on-chain. The owner can hold it in Hut escrow once terms are agreed.'}
+            </p>
+          </div>
+        )}
         {owner && (
           <p>
             By <Link href={`/profile/${owner.handle}`}>@{owner.handle}</Link>

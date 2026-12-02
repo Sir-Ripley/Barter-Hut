@@ -6,6 +6,7 @@ import { keccak256, toBytes } from 'viem';
 import { apiJson } from '@/lib/client';
 import { PAYMENT_CHAIN, USDC, explorerTxUrl } from '@/lib/chains';
 import { ERC20_ABI, ESCROW_ABI, ESCROW_ADDRESS, escrowConfigured, usdToUsdcUnits } from '@/lib/escrow';
+import { PLATFORM_FEE_ADDRESS, feeRecipientConfigured, splitFee } from '@/lib/fees';
 import type { Payment, Profile, Trade } from '@/lib/types';
 
 /** Fee settlement for a trade.
@@ -52,17 +53,31 @@ export default function PaymentPanel({
     setError('');
     try {
       await ensureBase();
+      const { sellerUsd, feeUsd } = splitFee(usd);
       const hash = await writeContractAsync({
         address: usdc,
         abi: ERC20_ABI,
         functionName: 'transfer',
-        args: [other.wallet_address as `0x${string}`, usdToUsdcUnits(usd)],
+        args: [other.wallet_address as `0x${string}`, usdToUsdcUnits(feeRecipientConfigured() ? sellerUsd : usd)],
       });
+      let feeTxHash: string | undefined;
+      if (feeRecipientConfigured() && feeUsd > 0) {
+        feeTxHash = await writeContractAsync({
+          address: usdc,
+          abi: ERC20_ABI,
+          functionName: 'transfer',
+          args: [PLATFORM_FEE_ADDRESS as `0x${string}`, usdToUsdcUnits(feeUsd)],
+        });
+      }
       await apiJson('/api/payments', {
         method: 'POST',
-        body: JSON.stringify({ trade_id: trade.id, amount_usd: usd, method: 'usdc_direct', tx_hash: hash }),
+        body: JSON.stringify({ trade_id: trade.id, amount_usd: usd, method: 'usdc_direct', tx_hash: hash, fee_tx_hash: feeTxHash }),
       });
-      setNote('Payment sent — the other trader confirms receipt below.');
+      setNote(
+        feeTxHash
+          ? `Paid: $${sellerUsd} to the trader, $${feeUsd} Hut fee (1%). They confirm receipt below.`
+          : 'Payment sent — the other trader confirms receipt below. The 1% Hut fee is recorded as due until a fee wallet is configured.',
+      );
       onChange();
     } catch (err) {
       setError(err instanceof Error ? err.message.slice(0, 300) : 'Payment failed');
@@ -120,9 +135,10 @@ export default function PaymentPanel({
       <h3>Fee payment (USDC on Base)</h3>
       <p className="panel-note">
         {escrowConfigured()
-          ? 'Escrow is live: USDC is held by the BarterEscrow contract until the buyer confirms the swap.'
+          ? 'Escrow is live: USDC is held by the BarterEscrow contract until the buyer confirms the swap. On release the trader receives 99% and the Hut 1%.'
           : 'Escrow contract is not deployed yet, so fees settle as direct USDC transfers recorded against this trade. Only pay people you have agreed terms with in this room.'}
       </p>
+      <p className="panel-note">Hut fee: 1% on settled crypto fee trades. Barter-only swaps are always free.</p>
       {!isConnected ? (
         <p>Connect your wallet (top right) to pay or receive fees.</p>
       ) : (
@@ -131,6 +147,11 @@ export default function PaymentPanel({
             <span>Amount (USD)</span>
             <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 25" />
           </label>
+          {Number(amount) > 0 && (
+            <p className="panel-note fee-breakdown">
+              Trader receives ${splitFee(Number(amount)).sellerUsd} · Hut fee (1%) ${splitFee(Number(amount)).feeUsd}
+            </p>
+          )}
           <div className="button-row">
             {escrowConfigured() ? (
               <button className="btn btn-gold" onClick={payEscrow} disabled={busy}>{busy ? 'Working…' : 'Deposit into escrow'}</button>
@@ -147,7 +168,7 @@ export default function PaymentPanel({
         <ul className="payment-list">
           {payments.map((p) => (
             <li key={p.id}>
-              <span>${p.amount_usd} · {p.method === 'usdc_escrow' ? 'Escrow' : 'Direct'} · {p.status}</span>
+              <span>${p.amount_usd} · {p.method === 'usdc_escrow' ? 'Escrow' : 'Direct'} · {p.status} · Hut fee ${p.platform_fee_usd} ({p.fee_status})</span>
               {p.tx_hash && (
                 <a href={explorerTxUrl(PAYMENT_CHAIN.id, p.tx_hash)} target="_blank" rel="noreferrer">tx</a>
               )}

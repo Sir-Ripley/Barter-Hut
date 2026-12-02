@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import MatchPanel from '@/components/MatchPanel';
-import { apiJson } from '@/lib/client';
+import NftPanel from '@/components/NftPanel';
+import PortfolioPanel from '@/components/PortfolioPanel';
+import { apiFetch, apiJson } from '@/lib/client';
 import type { Listing, Profile, Proposal, Trade } from '@/lib/types';
 
 export default function DashboardPage() {
@@ -18,10 +20,12 @@ export default function DashboardPage() {
 
   const [displayName, setDisplayName] = useState('');
   const [handle, setHandle] = useState('');
+  const [headline, setHeadline] = useState('');
   const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
   const [skills, setSkills] = useState('');
   const [wants, setWants] = useState('');
+  const [coverUrl, setCoverUrl] = useState('');
   const [saved, setSaved] = useState(false);
 
   const load = useCallback(async () => {
@@ -31,10 +35,12 @@ export default function DashboardPage() {
       if (!profile) return;
       setDisplayName(profile.display_name);
       setHandle(profile.handle);
+      setHeadline(profile.headline ?? '');
       setBio(profile.bio);
       setLocation(profile.location);
       setSkills(profile.skills.join(', '));
       setWants(profile.wants.join(', '));
+      setCoverUrl(profile.cover_url ?? '');
       const [{ listings: mine }, { proposals: props }, { trades: myTrades }] = await Promise.all([
         apiJson<{ listings: Listing[] }>(`/api/listings?owner=${profile.id}`),
         apiJson<{ proposals: Proposal[] }>('/api/proposals'),
@@ -72,16 +78,34 @@ export default function DashboardPage() {
         body: JSON.stringify({
           display_name: displayName,
           handle,
+          headline,
           bio,
           location,
           skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
           wants: wants.split(',').map((s) => s.trim()).filter(Boolean),
+          cover_url: coverUrl,
         }),
       });
       setSaved(true);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadCover(file: File) {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await apiFetch('/api/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      setCoverUrl(data.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setBusy(false);
     }
@@ -129,10 +153,12 @@ export default function DashboardPage() {
             <h2>Your Hut page</h2>
             <label className="field"><span>Display name</span><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>
             <label className="field"><span>Handle</span><input value={handle} onChange={(e) => setHandle(e.target.value)} /></label>
+            <label className="field"><span>Headline (one line under your name)</span><input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="e.g. Knits, poems, and pixel art for trade" /></label>
             <label className="field"><span>Bio</span><textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} /></label>
             <label className="field"><span>Location</span><input value={location} onChange={(e) => setLocation(e.target.value)} /></label>
             <label className="field"><span>Skills you offer (comma separated)</span><input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="logo design, poetry, knitting" /></label>
             <label className="field"><span>Things you seek (comma separated)</span><input value={wants} onChange={(e) => setWants(e.target.value)} placeholder="background music, website help" /></label>
+            <label className="field"><span>Cover banner</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])} /></label>
             {saved && <p className="form-ok">Saved 🌿</p>}
             <div className="button-row">
               <button className="btn btn-gold" onClick={saveProfile} disabled={busy}>Save page</button>
@@ -182,6 +208,11 @@ export default function DashboardPage() {
               </>
             )}
           </section>
+
+          <div style={{ height: '1rem' }} />
+          <PortfolioPanel me={me} />
+          <div style={{ height: '1rem' }} />
+          <NftPanel me={me} />
         </div>
 
         <div>

@@ -41,6 +41,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (body.fee_usd !== undefined) patch.fee_usd = num(body.fee_usd);
   if (body.location !== undefined) patch.location = str(body.location, 120);
   if (body.remote !== undefined) patch.remote = body.remote !== false;
+  if (body.nft_asset_id !== undefined) patch.nft_asset_id = str(body.nft_asset_id, 80) || null;
   if (body.status !== undefined && ['active', 'paused', 'closed'].includes(str(body.status))) patch.status = str(body.status);
 
   const { data, error } = await db.from('barter_listings').update(patch).eq('id', id).select('*').single();

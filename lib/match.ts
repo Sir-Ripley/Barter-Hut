@@ -123,7 +123,7 @@ export function matchForProfile(profile: Profile, pool: Listing[], limit = 8): M
       category: 'Other', tags: [...profile.wants, ...profile.skills],
       image_url: null, trade_mode: 'either', fee_usd: null,
       location: profile.location, remote: true, status: 'active',
-      featured: false, is_example: false, created_at: '', updated_at: '',
+      featured: false, is_example: false, nft_asset_id: null, created_at: '', updated_at: '',
     };
     for (const m of matchForListing(pseudo, others, 50)) best.set(m.listing.id, m);
   }

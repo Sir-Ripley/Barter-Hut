@@ -162,3 +162,44 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(95, 208, 183
 .studio-output { white-space: pre-wrap; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
 
 .detail-image { width: 100%; max-height: 380px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: 1rem; }
+
+/* --- Modern refresh: cleaner surfaces, profile hero, NFT showcase --- */
+:root { --radius: 20px; }
+.panel { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.listing-card, .step { transition: transform 0.15s ease, border-color 0.15s ease; }
+.listing-card:hover, .step:hover { transform: translateY(-2px); border-color: rgba(95, 208, 183, 0.45); }
+.site-header { background: rgba(10, 15, 13, 0.72); }
+
+.profile-panel { padding: 0; overflow: hidden; }
+.profile-cover {
+  height: 150px;
+  background:
+    radial-gradient(600px 220px at 20% 0%, rgba(232, 176, 75, 0.35), transparent 60%),
+    radial-gradient(600px 220px at 85% 10%, rgba(95, 208, 183, 0.3), transparent 55%),
+    linear-gradient(135deg, #1a2620, #0f1712);
+  background-size: cover; background-position: center;
+}
+.profile-panel > *:not(.profile-cover) { margin-left: 1.2rem; margin-right: 1.2rem; }
+.profile-panel > *:last-child { margin-bottom: 1.2rem; }
+.profile-head { margin-top: -34px; align-items: flex-end; }
+.profile-head .avatar { width: 88px; height: 88px; border: 3px solid var(--panel); }
+.profile-head-text { flex: 1; min-width: 220px; }
+.profile-headline { color: var(--gold); font-size: 1.02rem; margin: 0.15rem 0 0.4rem; }
+.badge-wallet { background: rgba(232, 176, 75, 0.16); color: var(--gold); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, border-color 0.15s ease; }
+.card:hover { transform: translateY(-2px); border-color: rgba(95, 208, 183, 0.45); }
+.card-image { width: 100%; height: 150px; object-fit: cover; display: block; }
+.card-image-empty { display: flex; align-items: center; justify-content: center; font-size: 3rem; background: radial-gradient(300px 150px at 50% 30%, rgba(95,208,183,0.2), transparent), var(--panel-2); }
+.card-body { padding: 0.9rem 1rem 1rem; }
+.card-meta { color: var(--muted); font-size: 0.85rem; }
+.card-link { font-weight: 600; font-size: 0.9rem; }
+
+.nft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.nft-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem; transition: transform 0.15s ease, border-color 0.15s ease; }
+.nft-card:hover { transform: translateY(-2px); border-color: rgba(232, 176, 75, 0.5); }
+.nft-card h3 { font-size: 1rem; margin-top: 0.6rem; }
+.nft-image { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; }
+.nft-image-empty { display: flex; align-items: center; justify-content: center; font-size: 3rem; background: radial-gradient(300px 200px at 50% 30%, rgba(232,176,75,0.22), transparent), var(--panel-2); }
+
+.fee-breakdown { background: rgba(232, 176, 75, 0.08); border: 1px solid rgba(232, 176, 75, 0.3); border-radius: 10px; padding: 0.5rem 0.7rem; }

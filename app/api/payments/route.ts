@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
 import { json, fail, readJson, str, num } from '@/lib/api';
+import { splitFee } from '@/lib/fees';
 
 export async function POST(req: Request) {
   let profile;
@@ -19,6 +20,8 @@ export async function POST(req: Request) {
   if (trade.party_a !== profile.id && trade.party_b !== profile.id) return fail('Not your trade', 403);
   const payee = trade.party_a === profile.id ? trade.party_b : trade.party_a;
   const method = body.method === 'usdc_escrow' ? 'usdc_escrow' : 'usdc_direct';
+  const { feeUsd } = splitFee(amount);
+  const feeTxHash = str(body.fee_tx_hash, 100) || null;
   const { data, error } = await db
     .from('barter_payments')
     .insert({
@@ -26,8 +29,11 @@ export async function POST(req: Request) {
       payer_id: profile.id,
       payee_id: payee,
       amount_usd: amount,
+      platform_fee_usd: feeUsd,
       method,
       tx_hash: str(body.tx_hash, 100) || null,
+      fee_tx_hash: feeTxHash,
+      fee_status: method === 'usdc_escrow' || feeTxHash ? 'paid' : 'due',
       escrow_id: str(body.escrow_id, 80) || null,
       status: str(body.tx_hash, 100) ? 'sent' : 'intent',
     })
@@ -58,6 +64,10 @@ export async function PATCH(req: Request) {
   if (status === 'confirmed' && !isPayee) return fail('Only the payee can confirm receipt', 403);
   const patch: Record<string, unknown> = { status };
   if (body.tx_hash !== undefined) patch.tx_hash = str(body.tx_hash, 100) || null;
+  if (body.fee_tx_hash !== undefined) {
+    patch.fee_tx_hash = str(body.fee_tx_hash, 100) || null;
+    if (patch.fee_tx_hash) patch.fee_status = 'paid';
+  }
   const { data, error } = await db.from('barter_payments').update(patch).eq('id', id).select('*').single();
   if (error) return fail(error.message, 500);
   return json({ payment: data });

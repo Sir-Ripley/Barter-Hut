@@ -7,8 +7,10 @@ export interface Profile {
   wallet_address: string | null;
   handle: string;
   display_name: string;
+  headline: string;
   bio: string;
   avatar_url: string | null;
+  cover_url: string | null;
   location: string;
   skills: string[];
   wants: string[];
@@ -35,6 +37,7 @@ export interface Listing {
   status: 'active' | 'paused' | 'closed';
   featured: boolean;
   is_example: boolean;
+  nft_asset_id: string | null;
   created_at: string;
   updated_at: string;
   owner?: Pick<Profile, 'id' | 'handle' | 'display_name' | 'avatar_url' | 'reputation' | 'trades_completed'>;
@@ -79,10 +82,45 @@ export interface Payment {
   payer_id: string;
   payee_id: string;
   amount_usd: number;
+  platform_fee_usd: number;
   method: 'usdc_direct' | 'usdc_escrow';
   tx_hash: string | null;
+  fee_tx_hash: string | null;
+  fee_status: 'due' | 'paid' | 'waived';
   escrow_id: string | null;
   status: 'intent' | 'sent' | 'confirmed' | 'released' | 'refunded';
+  created_at: string;
+}
+
+export interface PortfolioItem {
+  id: string;
+  profile_id: string;
+  title: string;
+  description: string;
+  category: string;
+  image_url: string | null;
+  trade_mode: TradeMode;
+  fee_usd: number | null;
+  created_at: string;
+}
+
+export type NftStatus = 'wallet_verified' | 'escrow_pending' | 'escrowed' | 'released' | 'returned';
+
+export interface NftAsset {
+  id: string;
+  owner_profile: string;
+  wallet_address: string;
+  chain_id: number;
+  contract_address: string;
+  token_id: string;
+  name: string;
+  image_url: string | null;
+  metadata_url: string | null;
+  status: NftStatus;
+  listing_id: string | null;
+  escrow_ref: string | null;
+  attach_fee_tx_hash: string | null;
+  attach_fee_paid: boolean;
   created_at: string;
 }
 

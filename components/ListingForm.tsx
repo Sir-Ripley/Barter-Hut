@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch, apiJson } from '@/lib/client';
-import { CATEGORIES, type Listing } from '@/lib/types';
+import { CATEGORIES, type Listing, type NftAsset } from '@/lib/types';
 
 export default function ListingForm({ editId }: { editId?: string }) {
   const router = useRouter();
@@ -17,6 +17,8 @@ export default function ListingForm({ editId }: { editId?: string }) {
   const [feeUsd, setFeeUsd] = useState('');
   const [location, setLocation] = useState('');
   const [remote, setRemote] = useState(true);
+  const [nftAssetId, setNftAssetId] = useState('');
+  const [myNfts, setMyNfts] = useState<NftAsset[]>([]);
   const [status, setStatus] = useState<'active' | 'paused' | 'closed'>('active');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,6 +28,9 @@ export default function ListingForm({ editId }: { editId?: string }) {
     apiJson<{ profile: unknown }>('/api/auth/me')
       .then(({ profile }) => setSignedIn(Boolean(profile)))
       .catch(() => setSignedIn(false));
+    apiJson<{ nfts: NftAsset[] }>('/api/nfts')
+      .then(({ nfts }) => setMyNfts(nfts.filter((n) => n.status !== 'released')))
+      .catch(() => setMyNfts([]));
     if (editId) {
       apiJson<{ listing: Listing }>(`/api/listings/${editId}`).then(({ listing }) => {
         setKind(listing.kind);
@@ -38,6 +43,7 @@ export default function ListingForm({ editId }: { editId?: string }) {
         setFeeUsd(listing.fee_usd ? String(listing.fee_usd) : '');
         setLocation(listing.location);
         setRemote(listing.remote);
+        setNftAssetId(listing.nft_asset_id ?? '');
         setStatus(listing.status);
       }).catch(() => setError('Could not load that listing'));
     }
@@ -74,6 +80,7 @@ export default function ListingForm({ editId }: { editId?: string }) {
       fee_usd: feeUsd ? Number(feeUsd) : null,
       location,
       remote,
+      nft_asset_id: nftAssetId || null,
       ...(editId ? { status } : {}),
     };
     try {
@@ -151,6 +158,17 @@ export default function ListingForm({ editId }: { editId?: string }) {
         <label className="field">
           <span>Fee (USD, paid in USDC)</span>
           <input type="number" min="0" step="0.01" value={feeUsd} onChange={(e) => setFeeUsd(e.target.value)} placeholder="Leave blank to negotiate" />
+        </label>
+      )}
+      {myNfts.length > 0 && kind === 'offer' && (
+        <label className="field">
+          <span>Attach an NFT you hold (optional)</span>
+          <select value={nftAssetId} onChange={(e) => setNftAssetId(e.target.value)}>
+            <option value="">No NFT attached</option>
+            {myNfts.map((n) => (
+              <option key={n.id} value={n.id}>{n.name} (#{n.token_id}) — {n.status === 'escrowed' ? 'held by the Hut' : 'wallet-verified'}</option>
+            ))}
+          </select>
         </label>
       )}
       <label className="field">

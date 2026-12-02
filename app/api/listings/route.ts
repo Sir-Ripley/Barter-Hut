@@ -71,6 +71,7 @@ export async function POST(req: Request) {
       fee_usd: tradeMode === 'barter' ? null : num(body.fee_usd),
       location: str(body.location, 120),
       remote: body.remote !== false,
+      nft_asset_id: str(body.nft_asset_id, 80) || null,
     })
     .select('*')
     .single();
