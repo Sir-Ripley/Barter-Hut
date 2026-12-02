@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
+import { notifyProfile } from '@/lib/server/notify';
 import { json, fail, readJson, str } from '@/lib/api';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -23,5 +24,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .select('*')
     .single();
   if (error) return fail(error.message, 500);
+  const other = trade.party_a === profile.id ? trade.party_b : trade.party_a;
+  await notifyProfile(other, 'message', `New trade-room message from ${profile.display_name}`, `"${text.slice(0, 160)}" — reply in your trade room: https://barter-hut.quantumaffinitygravity.com/trade/${id}`);
   return json({ message: data }, 201);
 }

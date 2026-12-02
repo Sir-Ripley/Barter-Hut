@@ -34,7 +34,7 @@ export default function ProposeTrade({ listing }: { listing: Listing }) {
     return (
       <div className="panel">
         <h3>Propose a swap</h3>
-        <p>Sign in to offer a trade — with Google, an email link, or your wallet.</p>
+        <p>Sign in with your wallet to offer a trade.</p>
         <button className="btn btn-gold" onClick={() => router.push('/signin')}>Sign in to trade</button>
       </div>
     );

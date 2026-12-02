@@ -203,3 +203,84 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(95, 208, 183
 .nft-image-empty { display: flex; align-items: center; justify-content: center; font-size: 3rem; background: radial-gradient(300px 200px at 50% 30%, rgba(232,176,75,0.22), transparent), var(--panel-2); }
 
 .fee-breakdown { background: rgba(232, 176, 75, 0.08); border: 1px solid rgba(232, 176, 75, 0.3); border-radius: 10px; padding: 0.5rem 0.7rem; }
+
+/* --- Glassmorphic community layer (2026-12-01) ---
+   Frosted glass surfaces over the campfire gradient, kept readable:
+   strong text contrast, soft borders, generous touch targets. */
+:root {
+  --glass: rgba(24, 36, 29, 0.62);
+  --glass-strong: rgba(28, 42, 34, 0.78);
+  --glass-line: rgba(242, 234, 216, 0.14);
+  --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body {
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(232, 176, 75, 0.20), transparent 60%),
+    radial-gradient(820px 520px at 88% 2%, rgba(95, 208, 183, 0.16), transparent 55%),
+    radial-gradient(700px 600px at 50% 115%, rgba(232, 140, 160, 0.10), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+.panel, .glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+}
+
+.site-header {
+  background: rgba(10, 15, 13, 0.62);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-bottom: 1px solid var(--glass-line);
+}
+
+.card, .listing-card, .wallet-dropdown {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.btn { min-height: 42px; transition: transform 0.12s ease, filter 0.12s ease; }
+.btn:hover { transform: translateY(-1px); }
+.btn-ghost { background: rgba(242, 234, 216, 0.05); border-color: var(--glass-line); }
+
+.field input, .field textarea, .field select {
+  background: rgba(10, 15, 13, 0.55);
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  color: var(--text);
+  min-height: 42px;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: 2px solid rgba(95, 208, 183, 0.55);
+  outline-offset: 1px;
+}
+
+.toggle-row {
+  display: flex; gap: 0.7rem; align-items: flex-start;
+  padding: 0.55rem 0.2rem; cursor: pointer; min-height: 42px;
+}
+.toggle-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); flex: none; }
+.toggle-row small { display: block; color: var(--muted); font-size: 0.82rem; }
+
+.hero h1 { text-shadow: 0 2px 24px rgba(232, 176, 75, 0.18); }
+.panel-note { line-height: 1.6; }
+
+@media (max-width: 640px) {
+  .page { padding: 1rem 0.75rem 2.4rem; }
+  .panel { padding: 1rem; border-radius: 16px; }
+  .site-header { flex-wrap: wrap; padding: 0.6rem 0.75rem; }
+  .site-nav { gap: 0.6rem; font-size: 0.9rem; }
+  .btn { width: auto; }
+  .button-row .btn { flex: 1 1 auto; }
+  .grid { grid-template-columns: 1fr; }
+  h1 { font-size: clamp(1.7rem, 8vw, 2.4rem); }
+}

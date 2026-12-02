@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
+import { notifyProfile } from '@/lib/server/notify';
 import { json, fail, readJson, str } from '@/lib/api';
 
 async function loadTrade(id: string) {
@@ -62,6 +63,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     const { data, error } = await db.from('barter_trades').update(patch).eq('id', id).select('*').single();
     if (error) return fail(error.message, 500);
+    const other = isA ? trade.party_b : trade.party_a;
+    await notifyProfile(
+      other,
+      'trade_update',
+      next === 'completed' ? 'Trade completed 🎉' : `${profile.display_name} confirmed their side`,
+      next === 'completed'
+        ? `Both sides confirmed — your barter is complete. Leave a review from your trade room: https://barter-hut.quantumaffinitygravity.com/trade/${id}`
+        : `${profile.display_name} confirmed the swap is done on their side. Confirm yours to complete the trade: https://barter-hut.quantumaffinitygravity.com/trade/${id}`,
+    );
     return json({ trade: data });
   }
 

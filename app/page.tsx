@@ -91,7 +91,7 @@ export default async function HomePage() {
           <div className="step">
             <div className="step-num">🪵</div>
             <h3>1. Make your Hut page</h3>
-            <p>Sign in with Google, an email link, or a passkey Smart Wallet. List what you offer and what you seek.</p>
+            <p>Sign in with your wallet — a passkey Smart Wallet takes seconds. List what you offer and what you seek.</p>
           </div>
           <div className="step">
             <div className="step-num">✨</div>

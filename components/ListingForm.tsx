@@ -102,7 +102,7 @@ export default function ListingForm({ editId }: { editId?: string }) {
     return (
       <div className="panel narrow">
         <h2>Post a swap</h2>
-        <p>Sign in first — Google, an email link, or your wallet.</p>
+        <p>Sign in with your wallet first.</p>
         <button className="btn btn-gold" onClick={() => router.push('/signin')}>Sign in</button>
       </div>
     );

@@ -9,7 +9,7 @@ import type { Profile } from '@/lib/types';
 /** Wallet connection + sign-in, QACTS-style:
  *  connect (Smart Wallet passkey, Coinbase, injected, WalletConnect),
  *  then sign a free message to prove the wallet — that signature is
- *  the sign-in, or links the wallet to a Google/email profile. */
+ *  the Hut sign-in. */
 export default function ConnectWallet({ profile, onProfileChange }: { profile: Profile | null; onProfileChange: () => void }) {
   const { address, isConnected } = useAccount();
   const { connectors, connect, isPending } = useConnect();
@@ -28,11 +28,7 @@ export default function ConnectWallet({ profile, onProfileChange }: { profile: P
     try {
       const { nonce } = await apiJson<{ nonce: string }>('/api/auth/wallet');
       const signature = await signMessageAsync({ message: signInMessage(address, nonce) });
-      if (profile && !profile.wallet_address) {
-        await apiJson('/api/profile', { method: 'POST', body: JSON.stringify({ address, signature, nonce }) });
-      } else {
-        await apiJson('/api/auth/wallet', { method: 'POST', body: JSON.stringify({ address, signature, nonce }) });
-      }
+      await apiJson('/api/auth/wallet', { method: 'POST', body: JSON.stringify({ address, signature, nonce }) });
       onProfileChange();
       setOpen(false);
     } catch (err) {
@@ -85,12 +81,10 @@ export default function ConnectWallet({ profile, onProfileChange }: { profile: P
           ) : (
             <>
               <p className="wallet-note">
-                {profile
-                  ? 'Link this wallet to your Hut page so fee trades can pay you in USDC.'
-                  : 'Sign a free message to make this wallet your Hut sign-in.'}
+                Sign a free message to prove this wallet is yours — that is your Hut sign-in.
               </p>
               <button className="wallet-option" onClick={signInWithWallet} disabled={busy}>
-                {busy ? 'Waiting for signature…' : profile ? 'Link wallet (sign)' : 'Sign in with wallet'}
+                {busy ? 'Waiting for signature…' : 'Sign in with wallet'}
               </button>
             </>
           )}

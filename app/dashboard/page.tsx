@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import MatchPanel from '@/components/MatchPanel';
 import NftPanel from '@/components/NftPanel';
 import PortfolioPanel from '@/components/PortfolioPanel';
+import SettingsPanel from '@/components/SettingsPanel';
 import { apiFetch, apiJson } from '@/lib/client';
 import type { Listing, Profile, Proposal, Trade } from '@/lib/types';
 
@@ -181,9 +182,7 @@ export default function DashboardPage() {
               <Link href={`/profile/${me.handle}`} className="btn btn-ghost">View public page</Link>
             </div>
             <p className="panel-note">
-              {me.wallet_address
-                ? 'Wallet linked — fee trades can pay you in USDC.'
-                : 'No wallet linked yet. Connect one (top right) and sign to link it for USDC fee payments.'}
+              Your wallet is your Hut identity — fee trades can pay you in USDC.
             </p>
             {me.wallet_address && (
               <>
@@ -235,6 +234,8 @@ export default function DashboardPage() {
             )}
           </section>
 
+          <div style={{ height: '1rem' }} />
+          <SettingsPanel me={me} />
           <div style={{ height: '1rem' }} />
           <PortfolioPanel me={me} />
           <div style={{ height: '1rem' }} />

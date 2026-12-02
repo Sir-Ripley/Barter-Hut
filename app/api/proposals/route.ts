@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
+import { notifyProfile } from '@/lib/server/notify';
 import { json, fail, readJson, str, num } from '@/lib/api';
 
 export async function GET(req: Request) {
@@ -59,5 +60,11 @@ export async function POST(req: Request) {
     .select('*')
     .single();
   if (error) return fail(error.message, 500);
+  await notifyProfile(
+    listing.owner_id,
+    'proposal',
+    `New barter proposal on "${listing.title}"`,
+    `${profile.display_name} (@${profile.handle}) proposed a trade on your listing "${listing.title}". Open your Hut to respond: https://barter-hut.quantumaffinitygravity.com/dashboard`,
+  );
   return json({ proposal: data }, 201);
 }

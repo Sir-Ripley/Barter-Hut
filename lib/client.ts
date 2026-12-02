@@ -1,15 +1,8 @@
-import { supabaseBrowser } from './supabase';
-
-/** Browser-side API helper: attaches the Supabase access token when a
- *  Google/email session exists; wallet sessions ride in their cookie. */
+/** Browser-side API helper. The Hut session is the signed wallet cookie;
+ *  no bearer tokens ride along (email OTP tokens are sent explicitly,
+ *  only to the contact-verification endpoint). */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  try {
-    const { data } = await supabaseBrowser().auth.getSession();
-    if (data.session?.access_token) headers.set('Authorization', `Bearer ${data.session.access_token}`);
-  } catch {
-    // Wallet-only session: the cookie carries it.
-  }
   if (init.body && typeof init.body === 'string') headers.set('Content-Type', 'application/json');
   return fetch(path, { ...init, headers });
 }

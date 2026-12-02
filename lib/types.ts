@@ -20,6 +20,15 @@ export interface Profile {
   trades_completed: number;
   ai_creations_used: number;
   is_admin: boolean;
+  contact_email: string | null;
+  contact_email_verified: boolean;
+  contact_phone: string | null;
+  contact_phone_verified: boolean;
+  notify_email: boolean;
+  notify_sms: boolean;
+  notify_proposals: boolean;
+  notify_messages: boolean;
+  notify_trade_updates: boolean;
   created_at: string;
 }
 

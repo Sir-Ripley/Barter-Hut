@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
+import { notifyProfile } from '@/lib/server/notify';
 import { json, fail, readJson, str } from '@/lib/api';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -29,6 +30,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (action === 'decline') {
     const { error } = await db.from('barter_proposals').update({ status: 'declined' }).eq('id', id);
     if (error) return fail(error.message, 500);
+    await notifyProfile(proposal.from_profile, 'trade_update', 'Your barter proposal was declined', `${profile.display_name} passed on your proposal this time. The fire is still warm — browse more swaps: https://barter-hut.quantumaffinitygravity.com/explore`);
     return json({ ok: true });
   }
 
@@ -50,6 +52,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       sender_id: profile.id,
       body: 'Trade accepted — welcome to the fire. Sort out the details here, then both confirm when the swap is done.',
     });
+    await notifyProfile(proposal.from_profile, 'trade_update', 'Your barter was accepted 🎉', `${profile.display_name} accepted your proposal. Your trade room is open: https://barter-hut.quantumaffinitygravity.com/trade/${trade.id}`);
     return json({ trade });
   }
 
