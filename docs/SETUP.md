@@ -60,3 +60,10 @@ curl -X PATCH https://barter-hut.quantumaffinitygravity.com/api/featured \
 
 `ADMIN_SECRET` is a Vercel env var. Paid featuring can replace the manual
 approval later without changing the trader-facing flow.
+
+## Hut fee wallet (set 2026-12-01)
+
+`NEXT_PUBLIC_PLATFORM_FEE_ADDRESS` = `0x7cAc6e244149e87A8C8a8356C4478983EcE55EAa`
+(crazyfox.base.eth). The 1% fee on settled crypto trades and the $0.01 NFT
+attach fee land here. Use the same address as `feeRecipientAddress` when
+deploying BarterEscrow.
