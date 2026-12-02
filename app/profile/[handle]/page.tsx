@@ -72,6 +72,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
               <span className="badge badge-offer">{profile.reputation > 0 ? `★ ${profile.reputation.toFixed(1)}` : 'New trader'}</span>
               <span className="badge badge-need">{profile.trades_completed} completed trades</span>
               {profile.wallet_address && <span className="badge badge-wallet">Wallet linked</span>}
+              {profile.basename_verified && profile.basename && <span className="badge badge-wallet">✓ {profile.basename}</span>}
               {nfts.length > 0 && <span className="badge badge-offer">{nfts.length} NFT{nfts.length === 1 ? '' : 's'} attached</span>}
             </div>
           </div>

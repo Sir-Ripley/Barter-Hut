@@ -5,6 +5,8 @@ export interface Profile {
   id: string;
   auth_user_id: string | null;
   wallet_address: string | null;
+  basename: string | null;
+  basename_verified: boolean;
   handle: string;
   display_name: string;
   headline: string;

@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const [skills, setSkills] = useState('');
   const [wants, setWants] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
+  const [basename, setBasename] = useState('');
   const [saved, setSaved] = useState(false);
 
   const load = useCallback(async () => {
@@ -41,6 +42,7 @@ export default function DashboardPage() {
       setSkills(profile.skills.join(', '));
       setWants(profile.wants.join(', '));
       setCoverUrl(profile.cover_url ?? '');
+      setBasename(profile.basename ?? '');
       const [{ listings: mine }, { proposals: props }, { trades: myTrades }] = await Promise.all([
         apiJson<{ listings: Listing[] }>(`/api/listings?owner=${profile.id}`),
         apiJson<{ proposals: Proposal[] }>('/api/proposals'),
@@ -90,6 +92,20 @@ export default function DashboardPage() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function claimBasename() {
+    setBusy(true);
+    setError('');
+    try {
+      await apiJson('/api/profile/basename', { method: 'POST', body: JSON.stringify({ basename }) });
+      setSaved(true);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Basename verification failed');
     } finally {
       setBusy(false);
     }
@@ -169,6 +185,16 @@ export default function DashboardPage() {
                 ? 'Wallet linked — fee trades can pay you in USDC.'
                 : 'No wallet linked yet. Connect one (top right) and sign to link it for USDC fee payments.'}
             </p>
+            {me.wallet_address && (
+              <>
+                <label className="field"><span>Basename (your *.base.eth name)</span><input value={basename} onChange={(e) => setBasename(e.target.value)} placeholder="e.g. crazyfox" /></label>
+                <div className="button-row">
+                  <button className="btn btn-teal btn-small" onClick={claimBasename} disabled={busy || !basename.trim()}>{me.basename_verified ? 'Re-verify Basename' : 'Verify & claim Basename'}</button>
+                  {me.basename_verified && <span className="badge badge-wallet">✓ {me.basename}</span>}
+                </div>
+                <p className="panel-note">Verified on-chain: the name must resolve to your linked wallet. A verified Basename shows on your public page so traders know they have the right person.</p>
+              </>
+            )}
           </section>
 
           <section className="panel" style={{ marginTop: '1rem' }}>
