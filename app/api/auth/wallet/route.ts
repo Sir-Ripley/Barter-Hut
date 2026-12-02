@@ -1,4 +1,5 @@
-import { verifyMessage } from 'viem';
+import { createPublicClient, http } from 'viem';
+import { base } from 'viem/chains';
 import { issueNonce, verifyNonce, setWalletSession, clearWalletSession, signInMessage } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase';
 import { discoverBasename } from '@/lib/basename';
@@ -12,15 +13,27 @@ export async function GET() {
 export async function POST(req: Request) {
   const body = await readJson(req);
   const address = str(body.address, 60);
-  const signature = str(body.signature, 300);
+  // Smart Wallet (passkey) signatures are ERC-6492 wrapped and far
+  // longer than a 132-char EOA signature — never truncate them.
+  const signature = str(body.signature, 8000);
   const nonce = str(body.nonce, 80);
   if (!/^0x[0-9a-fA-F]{40}$/.test(address) || !signature || !nonce) return fail('address, signature and nonce are required');
   if (!(await verifyNonce(nonce))) return fail('Nonce expired — try signing in again', 401);
-  const valid = await verifyMessage({
-    address: address as `0x${string}`,
-    message: signInMessage(address, nonce),
-    signature: signature as `0x${string}`,
-  }).catch(() => false);
+  // Verify through a Base public client so EOA signatures AND Smart
+  // Wallet signatures (EIP-1271 deployed / ERC-6492 undeployed) both
+  // pass. The bare viem verifyMessage only recovers EOA signers, which
+  // rejected every passkey sign-in.
+  const client = createPublicClient({
+    chain: base,
+    transport: http('https://mainnet.base.org', { timeout: 8000 }),
+  });
+  const valid = await client
+    .verifyMessage({
+      address: address as `0x${string}`,
+      message: signInMessage(address, nonce),
+      signature: signature as `0x${string}`,
+    })
+    .catch(() => false);
   if (!valid) return fail('Signature did not verify', 401);
   await setWalletSession(address);
   // Pool the trader's Basename automatically when the wallet has one:
