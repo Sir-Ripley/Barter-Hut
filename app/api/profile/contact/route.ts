@@ -54,11 +54,25 @@ export async function POST(req: Request) {
   if (action === 'phone_start') {
     const phone = normalizePhone(str(body.phone, 40));
     if (!/^\+[0-9]{8,15}$/.test(phone)) return fail('Enter a valid phone number with country code');
+    if (phone !== (profile.contact_phone ?? '')) {
+      await db.from('barter_profiles').update({ contact_phone: phone, contact_phone_verified: false }).eq('id', profile.id);
+    }
     if (!notificationReadiness().smsProvider) {
       return json(
         { error: 'Text verification is not switched on for this Hut yet — your number is saved, and texts light up when the Hut keeper connects an SMS provider.', configured: false },
         503,
       );
+    }
+    const { data: recent } = await db
+      .from('barter_contact_verifications')
+      .select('created_at')
+      .eq('profile_id', profile.id)
+      .eq('channel', 'phone')
+      .eq('target', phone)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (recent?.[0] && Date.now() - new Date(recent[0].created_at).getTime() < 60 * 1000) {
+      return fail('A code was just sent — wait a minute before requesting another', 429);
     }
     const code = String(randomInt(100000, 1000000));
     const { error } = await db.from('barter_contact_verifications').insert({

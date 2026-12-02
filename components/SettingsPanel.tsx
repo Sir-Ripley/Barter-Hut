@@ -155,6 +155,28 @@ export default function SettingsPanel({ me }: { me: Profile }) {
     }
   }
 
+  async function sendTestAlert() {
+    setBusy(true);
+    setError('');
+    setOk('');
+    try {
+      const { channels, readiness } = await apiJson<{ channels: string[]; readiness: { emailProvider: boolean; smsProvider: boolean } }>(
+        '/api/profile/notifications/test',
+        { method: 'POST', body: JSON.stringify({}) },
+      );
+      const live = channels.filter((c) => (c === 'email' ? readiness.emailProvider : readiness.smsProvider));
+      setOk(
+        live.length
+          ? `Test alert sent by ${live.join(' + ')} 🌿`
+          : 'Test alert recorded — delivery lights up when the Hut keeper connects the provider.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send test alert');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!settings) return null;
 
   const toggle = (key: keyof Settings, label: string, note?: string) => (
@@ -234,6 +256,18 @@ export default function SettingsPanel({ me }: { me: Profile }) {
       {!settings.readiness.emailProvider && settings.notify_email && (
         <p className="panel-note">Email delivery lights up when the Hut keeper connects an email provider — alerts are recorded in your Hut outbox until then.</p>
       )}
+      {!settings.readiness.smsProvider && settings.notify_sms && (
+        <p className="panel-note">Text delivery lights up when the Hut keeper connects an SMS provider — alerts are recorded in your Hut outbox until then.</p>
+      )}
+      <div className="button-row">
+        <button
+          className="btn btn-ghost btn-small"
+          onClick={sendTestAlert}
+          disabled={busy || !((settings.notify_email && settings.contact_email_verified) || (settings.notify_sms && settings.contact_phone_verified))}
+        >
+          Send test alert
+        </button>
+      </div>
       <p className="panel-note">Signed in as @{me.handle} with your wallet{me.basename_verified && me.basename ? <> · ✓ {me.basename}</> : null}.</p>
     </section>
   );

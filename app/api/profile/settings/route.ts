@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
-import { notificationReadiness } from '@/lib/server/notify';
+import { dispatchQueuedNotifications, notificationReadiness } from '@/lib/server/notify';
 import { json, fail, readJson, str } from '@/lib/api';
 
 const PREF_KEYS = ['notify_email', 'notify_sms', 'notify_proposals', 'notify_messages', 'notify_trade_updates'] as const;
@@ -26,6 +26,12 @@ export async function GET(req: Request) {
     profile = await requireProfile(req);
   } catch (e) {
     return e as Response;
+  }
+  // Opportunistically flush this trader's queued alerts now that a
+  // provider may be connected; immediate sends cover new events.
+  const readiness = notificationReadiness();
+  if (readiness.emailProvider || readiness.smsProvider) {
+    await dispatchQueuedNotifications({ profileId: profile.id, limit: 10 }).catch(() => undefined);
   }
   return json({ settings: settingsOf(profile) });
 }

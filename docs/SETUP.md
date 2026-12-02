@@ -13,15 +13,25 @@ each one lights up a named feature.
   and the Vercel fallback URL to the redirect allow list (additive — do not
   change the shared project's Site URL).
 
-## 2. Google sign-in
+## 2. Notifications (email + text)
 
-1. Google Cloud Console → APIs & Services → Credentials → OAuth client ID
-   (Web). Authorized redirect URI:
-   `https://<project-ref>.supabase.co/auth/v1/callback`
-2. Supabase → Authentication → Providers → Google: enable, paste the client
-   ID and secret.
-3. Done — the "Continue with Google" button starts working. Email magic
-   links and wallet sign-in work without this step.
+Wallet sign-in is the only login; email/phone are verified notification
+channels in Settings. Delivery code is complete — connect providers to
+light it up:
+
+- Email (Resend): set `RESEND_API_KEY` and optionally `RESEND_FROM`
+  (default `Barter-Hut <hut@quantumaffinitygravity.com>`; verify the
+  sending domain in Resend).
+- Text (Twilio): set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and
+  `TWILIO_FROM` (E.164 number or Messaging Service sender). In Twilio,
+  point the number's messaging webhook at
+  `POST https://barter-hut.quantumaffinitygravity.com/api/sms/inbound`
+  (STOP/START/HELP are handled; signatures are validated). Delivery
+  status callbacks are attached automatically to `/api/sms/status`.
+- Queued alerts flush automatically on new events and Settings loads;
+  `POST /api/notifications/dispatch` (Bearer `CRON_SECRET` or
+  `ADMIN_SECRET`) sweeps the whole outbox. Traders can prove wiring with
+  "Send test alert" in Settings.
 
 ## 3. Gemini AI studio
 
