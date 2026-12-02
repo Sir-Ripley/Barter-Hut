@@ -1,5 +1,7 @@
 import { verifyMessage } from 'viem';
 import { issueNonce, verifyNonce, setWalletSession, clearWalletSession, signInMessage } from '@/lib/session';
+import { supabaseServer } from '@/lib/supabase';
+import { discoverBasename } from '@/lib/basename';
 import { json, fail, readJson, str } from '@/lib/api';
 
 export async function GET() {
@@ -21,6 +23,20 @@ export async function POST(req: Request) {
   }).catch(() => false);
   if (!valid) return fail('Signature did not verify', 401);
   await setWalletSession(address);
+  // Pool the trader's Basename automatically when the wallet has one:
+  // reverse-discover + forward-verify, once per sign-in, best-effort.
+  try {
+    const db = supabaseServer();
+    const { data: profile } = await db.from('barter_profiles').select('id,basename_verified').eq('wallet_address', address.toLowerCase()).maybeSingle();
+    if (profile && !profile.basename_verified) {
+      const discovered = await discoverBasename(address);
+      if (discovered) {
+        await db.from('barter_profiles').update({ basename: discovered, basename_verified: true }).eq('id', profile.id);
+      }
+    }
+  } catch {
+    /* discovery is a convenience; manual claim in Settings always works */
+  }
   return json({ ok: true, address: address.toLowerCase() });
 }
 

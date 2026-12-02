@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase';
 import { requireProfile } from '@/lib/auth';
 import { json, fail, readJson, str, num } from '@/lib/api';
 import { splitFee } from '@/lib/fees';
+import { resolveBasenameAddress } from '@/lib/basename';
 
 export async function POST(req: Request) {
   let profile;
@@ -19,6 +20,19 @@ export async function POST(req: Request) {
   if (!trade) return fail('Trade not found', 404);
   if (trade.party_a !== profile.id && trade.party_b !== profile.id) return fail('Not your trade', 403);
   const payee = trade.party_a === profile.id ? trade.party_b : trade.party_a;
+  // Basename safety: if the payee carries a verified Basename, it must
+  // still resolve to their payout wallet before money is recorded.
+  const { data: payeeProfile } = await db
+    .from('barter_profiles')
+    .select('wallet_address,basename,basename_verified')
+    .eq('id', payee)
+    .maybeSingle();
+  if (payeeProfile?.basename_verified && payeeProfile.basename) {
+    const resolved = await resolveBasenameAddress(payeeProfile.basename);
+    if (!resolved || resolved !== (payeeProfile.wallet_address ?? '').toLowerCase()) {
+      return fail('The payee Basename no longer resolves to their wallet — payment paused for safety', 409);
+    }
+  }
   const method = body.method === 'usdc_escrow' ? 'usdc_escrow' : 'usdc_direct';
   const { feeUsd } = splitFee(amount);
   const feeTxHash = str(body.fee_tx_hash, 100) || null;

@@ -23,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const db = supabaseServer();
   const [{ data: messages }, { data: parties }, { data: listing }, { data: payments }] = await Promise.all([
     db.from('barter_messages').select('*').eq('trade_id', id).order('created_at', { ascending: true }).limit(200),
-    db.from('barter_profiles').select('id,handle,display_name,avatar_url,wallet_address,reputation,trades_completed').in('id', [trade.party_a, trade.party_b]),
+    db.from('barter_profiles').select('id,handle,display_name,avatar_url,wallet_address,basename,basename_verified,reputation,trades_completed').in('id', [trade.party_a, trade.party_b]),
     db.from('barter_listings').select('*').eq('id', trade.listing_id).maybeSingle(),
     db.from('barter_payments').select('*').eq('trade_id', id).order('created_at', { ascending: false }),
   ]);

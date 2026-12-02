@@ -27,6 +27,8 @@ export default function DashboardPage() {
   const [skills, setSkills] = useState('');
   const [wants, setWants] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [feed, setFeed] = useState<Listing[]>([]);
   const [basename, setBasename] = useState('');
   const [saved, setSaved] = useState(false);
 
@@ -43,6 +45,7 @@ export default function DashboardPage() {
       setSkills(profile.skills.join(', '));
       setWants(profile.wants.join(', '));
       setCoverUrl(profile.cover_url ?? '');
+      setAvatarUrl(profile.avatar_url ?? '');
       setBasename(profile.basename ?? '');
       const [{ listings: mine }, { proposals: props }, { trades: myTrades }] = await Promise.all([
         apiJson<{ listings: Listing[] }>(`/api/listings?owner=${profile.id}`),
@@ -52,6 +55,18 @@ export default function DashboardPage() {
       setListings(mine);
       setProposals(props);
       setTrades(myTrades);
+      // Social feed: fresh swaps from traders you follow.
+      try {
+        const { following } = await apiJson<{ following: string[] }>('/api/follows');
+        const batches = await Promise.all(
+          following.slice(0, 10).map((id) =>
+            apiJson<{ listings: Listing[] }>(`/api/listings?owner=${id}`).then((r) => r.listings).catch(() => [] as Listing[]),
+          ),
+        );
+        setFeed(batches.flat().filter((l) => l.status === 'active').slice(0, 8));
+      } catch {
+        setFeed([]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load your Hut');
     }
@@ -87,6 +102,7 @@ export default function DashboardPage() {
           skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
           wants: wants.split(',').map((s) => s.trim()).filter(Boolean),
           cover_url: coverUrl,
+          avatar_url: avatarUrl,
         }),
       });
       setSaved(true);
@@ -121,6 +137,22 @@ export default function DashboardPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       setCoverUrl(data.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadAvatar(file: File) {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await apiFetch('/api/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      setAvatarUrl(data.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
@@ -175,6 +207,7 @@ export default function DashboardPage() {
             <label className="field"><span>Location</span><input value={location} onChange={(e) => setLocation(e.target.value)} /></label>
             <label className="field"><span>Skills you offer (comma separated)</span><input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="logo design, poetry, knitting" /></label>
             <label className="field"><span>Things you seek (comma separated)</span><input value={wants} onChange={(e) => setWants(e.target.value)} placeholder="background music, website help" /></label>
+            <label className="field"><span>Avatar</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && uploadAvatar(e.target.files[0])} /></label>
             <label className="field"><span>Cover banner</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])} /></label>
             {saved && <p className="form-ok">Saved 🌿</p>}
             <div className="button-row">
@@ -282,6 +315,22 @@ export default function DashboardPage() {
             )}
           </section>
 
+          <div style={{ height: '1rem' }} />
+          <section className="panel glass">
+            <h2>From traders you follow</h2>
+            {feed.length ? (
+              <ul className="list-plain">
+                {feed.map((l) => (
+                  <li key={l.id}>
+                    <Link href={`/listing/${l.id}`}>{l.title}</Link>
+                    <span className="panel-note"> · {l.kind} · {l.category}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="panel-note">Follow traders in the <Link href="/traders">directory</Link> and their fresh swaps will gather here.</p>
+            )}
+          </section>
           <div style={{ height: '1rem' }} />
           <MatchPanel />
         </div>

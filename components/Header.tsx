@@ -36,6 +36,7 @@ export default function Header() {
       </Link>
       <nav className="site-nav">
         <Link href="/explore">Explore swaps</Link>
+        <Link href="/traders">Traders</Link>
         <Link href="/studio">AI studio</Link>
         <Link href="/about">How it works</Link>
         {profile ? (

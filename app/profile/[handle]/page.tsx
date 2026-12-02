@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ListingCard from '@/components/ListingCard';
+import FollowButton from '@/components/FollowButton';
 import { supabaseServer } from '@/lib/supabase';
 import type { Listing, NftAsset, PortfolioItem, Profile } from '@/lib/types';
 
@@ -28,6 +29,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
   let reviews: Review[] = [];
   let portfolio: PortfolioItem[] = [];
   let nfts: NftAsset[] = [];
+  let followerCount = 0;
+  let followingCount = 0;
   try {
     const db = supabaseServer();
     const { data } = await db.from('barter_profiles').select('*').eq('handle', handle).maybeSingle();
@@ -43,6 +46,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
       reviews = (revs ?? []) as Review[];
       portfolio = (items ?? []) as PortfolioItem[];
       nfts = (assets ?? []) as NftAsset[];
+      const [{ count: fc }, { count: gc }] = await Promise.all([
+        db.from('barter_follows').select('*', { head: true, count: 'exact' }).eq('following_id', profile.id),
+        db.from('barter_follows').select('*', { head: true, count: 'exact' }).eq('follower_id', profile.id),
+      ]);
+      followerCount = fc ?? 0;
+      followingCount = gc ?? 0;
       for (const l of listings) l.owner = { id: profile.id, handle: profile.handle, display_name: profile.display_name, avatar_url: profile.avatar_url, reputation: profile.reputation, trades_completed: profile.trades_completed };
     }
   } catch {
@@ -74,6 +83,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
               {profile.wallet_address && <span className="badge badge-wallet">Wallet linked</span>}
               {profile.basename_verified && profile.basename && <span className="badge badge-wallet">✓ {profile.basename}</span>}
               {nfts.length > 0 && <span className="badge badge-offer">{nfts.length} NFT{nfts.length === 1 ? '' : 's'} attached</span>}
+              <span className="badge badge-need">{followerCount} follower{followerCount === 1 ? '' : 's'}</span>
+              <span className="badge badge-need">{followingCount} following</span>
+            </div>
+            <div className="button-row">
+              <FollowButton profileId={profile.id} />
             </div>
           </div>
         </div>

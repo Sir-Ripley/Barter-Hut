@@ -160,6 +160,9 @@ export default function PaymentPanel({
             )}
           </div>
           {address && <p className="panel-note">Paying from {address.slice(0, 6)}…{address.slice(-4)}</p>}
+          {other?.basename_verified && other.basename && (
+            <p className="panel-note">Payee identity: ✓ {other.basename} → {other.wallet_address?.slice(0, 6)}…{other.wallet_address?.slice(-4)} (verified on Base)</p>
+          )}
         </>
       )}
       {error && <p className="form-error">{error}</p>}

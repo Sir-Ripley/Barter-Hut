@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const db = supabaseServer();
   const { data: profile } = await db
     .from('barter_profiles')
-    .select('id,handle,display_name,headline,bio,avatar_url,cover_url,location,skills,wants,reputation,trades_completed,wallet_address,created_at')
+    .select('id,handle,display_name,headline,bio,avatar_url,cover_url,location,skills,wants,reputation,trades_completed,wallet_address,basename,basename_verified,created_at')
     .eq('handle', handle)
     .maybeSingle();
   if (!profile) return fail('Profile not found', 404);
