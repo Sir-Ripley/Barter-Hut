@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Fraunces, Space_Grotesk } from 'next/font/google';
 import Providers from '@/components/Providers';
 import Header from '@/components/Header';
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p className="footer-note">Part of the Ripley &amp; Ripley Research constellation · quantumaffinitygravity.com</p>
           </footer>
         </Providers>
+      <Script src="https://quantumaffinitygravity.com/shared/qag-header.js" data-site="Barter-Hut" strategy="afterInteractive" />
       </body>
     </html>
   );

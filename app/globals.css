@@ -40,7 +40,7 @@ p { margin: 0 0 0.8rem; }
 .page { max-width: 1180px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
 
 .site-header {
-  position: sticky; top: 0; z-index: 40;
+  position: sticky; top: var(--qag-fleet-h, 104px); z-index: 40;
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 0.7rem 1rem;
   background: rgba(10, 15, 13, 0.88); backdrop-filter: blur(10px);
